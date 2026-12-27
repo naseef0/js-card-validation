@@ -95,6 +95,9 @@
             <button role="tab" type="button" id="tab-js" aria-controls="panel-js" aria-selected="true">JavaScript</button>
             <button role="tab" type="button" id="tab-react" aria-controls="panel-react" aria-selected="false" tabindex="-1">React</button>
             <button role="tab" type="button" id="tab-vue" aria-controls="panel-vue" aria-selected="false" tabindex="-1">Vue</button>
+            <button role="tab" type="button" id="tab-rhf" aria-controls="panel-rhf" aria-selected="false" tabindex="-1">React Hook Form</button>
+            <button role="tab" type="button" id="tab-zod" aria-controls="panel-zod" aria-selected="false" tabindex="-1">Zod</button>
+            <button role="tab" type="button" id="tab-yup" aria-controls="panel-yup" aria-selected="false" tabindex="-1">Yup</button>
           </div>
           <button type="button" class="copy" data-copy="pre:not([hidden]) code">Copy</button>
         </div>
@@ -139,8 +142,129 @@ function handleInput(event) {
     {{ result.valid ? "Valid" : result.reason }}
   &lt;/label&gt;
 &lt;/template&gt;</code></pre>
+        <pre role="tabpanel" id="panel-rhf" aria-labelledby="tab-rhf" tabindex="0" hidden><code>import { useForm } from "react-hook-form";
+import { formatCardNumber, getCardNumberDetails, isValidCvv, isValidExpiry, validateCardNumber } from "js-card-validation";
+
+const messages = {
+  empty: "Enter your card number",
+  "invalid-characters": "Use digits only",
+  "unknown-type": "We do not accept this card",
+  "type-mismatch": "This is a different type of card",
+  length: "The card number is not the right length",
+  checksum: "Check the card number for a typing mistake",
+};
+
+export function PaymentForm({ onPay }) {
+  const { register, handleSubmit, formState: { errors } } = useForm({ mode: "onTouched" });
+
+  const number = register("number", {
+    validate: (value) =&gt; {
+      const { valid, reason } = validateCardNumber(value);
+      return valid || messages[reason];
+    },
+  });
+
+  return (
+    &lt;form onSubmit={handleSubmit(onPay)}&gt;
+      &lt;label&gt;
+        Card number
+        &lt;input
+          {...number}
+          onChange={(event) =&gt; {
+            formatCardNumber(event, event.target.value, event.target.selectionStart);
+            return number.onChange(event);
+          }}
+          inputMode="numeric"
+          autoComplete="cc-number"
+        /&gt;
+      &lt;/label&gt;
+      &lt;p role="alert"&gt;{errors.number?.message}&lt;/p&gt;
+
+      &lt;label&gt;
+        Expiry date (MM/YY)
+        &lt;input
+          {...register("expiry", {
+            validate: (value) =&gt; {
+              const [month, year] = value.split("/");
+              return isValidExpiry(month, year) || "Check the expiry date";
+            },
+          })}
+          autoComplete="cc-exp"
+        /&gt;
+      &lt;/label&gt;
+      &lt;p role="alert"&gt;{errors.expiry?.message}&lt;/p&gt;
+
+      &lt;label&gt;
+        CVV
+        &lt;input
+          {...register("cvv", {
+            validate: (value, { number }) =&gt;
+              isValidCvv(value, getCardNumberDetails(number)?.code) || "Check the security code",
+          })}
+          inputMode="numeric"
+          autoComplete="cc-csc"
+        /&gt;
+      &lt;/label&gt;
+      &lt;p role="alert"&gt;{errors.cvv?.message}&lt;/p&gt;
+
+      &lt;button&gt;Pay&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre>
+        <pre role="tabpanel" id="panel-zod" aria-labelledby="tab-zod" tabindex="0" hidden><code>import { z } from "zod";
+import { getCardNumberDetails, isValidCvv, isValidExpiry, validateCardNumber } from "js-card-validation";
+
+const messages = {
+  empty: "Enter your card number",
+  "invalid-characters": "Use digits only",
+  "unknown-type": "We do not accept this card",
+  "type-mismatch": "This is a different type of card",
+  length: "The card number is not the right length",
+  checksum: "Check the card number for a typing mistake",
+};
+
+export const cardSchema = z
+  .object({
+    number: z.string().superRefine((value, context) =&gt; {
+      const { valid, reason } = validateCardNumber(value);
+      if (!valid) context.addIssue({ code: "custom", message: messages[reason] });
+    }),
+    expiry: z.string().refine((value) =&gt; {
+      const [month, year] = value.split("/");
+      return isValidExpiry(month, year);
+    }, "Check the expiry date"),
+    cvv: z.string(),
+  })
+  .refine(({ number, cvv }) =&gt; isValidCvv(cvv, getCardNumberDetails(number)?.code), {
+    path: ["cvv"],
+    message: "Check the security code",
+  });</code></pre>
+        <pre role="tabpanel" id="panel-yup" aria-labelledby="tab-yup" tabindex="0" hidden><code>import * as yup from "yup";
+import { getCardNumberDetails, isValidCvv, isValidExpiry, validateCardNumber } from "js-card-validation";
+
+const messages = {
+  empty: "Enter your card number",
+  "invalid-characters": "Use digits only",
+  "unknown-type": "We do not accept this card",
+  "type-mismatch": "This is a different type of card",
+  length: "The card number is not the right length",
+  checksum: "Check the card number for a typing mistake",
+};
+
+export const cardSchema = yup.object({
+  number: yup.string().defined().test("card-number", (value, context) =&gt; {
+    const { valid, reason } = validateCardNumber(value);
+    return valid || context.createError({ message: messages[reason] });
+  }),
+  expiry: yup.string().defined().test("expiry", "Check the expiry date", (value) =&gt; {
+    const [month, year] = value.split("/");
+    return isValidExpiry(month, year);
+  }),
+  cvv: yup.string().defined().test("cvv", "Check the security code", (value, context) =&gt;
+    isValidCvv(value, getCardNumberDetails(context.parent.number)?.code)),
+});</code></pre>
       </div>
-      <p>Works with <code>import</code> and <code>require</code>, and includes TypeScript types. <a href="https://github.com/naseef0/js-card-validation#api">Read the full API</a></p>
+      <p>Works with <code>import</code> and <code>require</code>, and includes TypeScript types. To use a Zod or Yup schema with React Hook Form, <a href="https://github.com/naseef0/js-card-validation#using-a-schema-with-react-hook-form">connect it with a resolver</a>. <a href="https://github.com/naseef0/js-card-validation#api">Read the full API</a></p>
     </div>
   </section>
 

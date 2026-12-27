@@ -45,6 +45,7 @@ A valid number only means it is well formed. It does not mean the card exists or
 - [Validating while the user types](#validating-while-the-user-types)
 - [API](#api)
 - [React](#react) and [Vue](#vue) examples
+- [React Hook Form, Zod and Yup](#react-hook-form-zod-and-yup) examples
 - [Upgrading from version 1](#upgrading-from-version-1)
 - [Development](#development)
 
@@ -246,6 +247,151 @@ function handleInput(event) {
     {{ result.valid ? "Valid" : result.reason }}
   </label>
 </template>
+```
+
+## React Hook Form, Zod and Yup
+
+The functions take plain strings and return plain values, so they work with any form or schema library. All the examples below share these messages. Change them to suit your form.
+
+```js
+// messages.js
+export const messages = {
+  empty: "Enter your card number",
+  "invalid-characters": "Use digits only",
+  "unknown-type": "We do not accept this card",
+  "type-mismatch": "This is a different type of card",
+  length: "The card number is not the right length",
+  checksum: "Check the card number for a typing mistake",
+};
+```
+
+### React Hook Form
+
+Use `mode: "onTouched"`, so the first error appears when the user leaves the field and not while they are still typing.
+
+```jsx
+import { useForm } from "react-hook-form";
+import { formatCardNumber, getCardNumberDetails, isValidCvv, isValidExpiry, validateCardNumber } from "js-card-validation";
+import { messages } from "./messages";
+
+export function PaymentForm({ onPay }) {
+  const { register, handleSubmit, formState: { errors } } = useForm({ mode: "onTouched" });
+
+  const number = register("number", {
+    validate: (value) => {
+      const { valid, reason } = validateCardNumber(value);
+      return valid || messages[reason];
+    },
+  });
+
+  return (
+    <form onSubmit={handleSubmit(onPay)}>
+      <label>
+        Card number
+        <input
+          {...number}
+          onChange={(event) => {
+            formatCardNumber(event, event.target.value, event.target.selectionStart);
+            return number.onChange(event);
+          }}
+          inputMode="numeric"
+          autoComplete="cc-number"
+        />
+      </label>
+      <p role="alert">{errors.number?.message}</p>
+
+      <label>
+        Expiry date (MM/YY)
+        <input
+          {...register("expiry", {
+            validate: (value) => {
+              const [month, year] = value.split("/");
+              return isValidExpiry(month, year) || "Check the expiry date";
+            },
+          })}
+          autoComplete="cc-exp"
+        />
+      </label>
+      <p role="alert">{errors.expiry?.message}</p>
+
+      <label>
+        CVV
+        <input
+          {...register("cvv", {
+            validate: (value, { number }) =>
+              isValidCvv(value, getCardNumberDetails(number)?.code) || "Check the security code",
+          })}
+          inputMode="numeric"
+          autoComplete="cc-csc"
+        />
+      </label>
+      <p role="alert">{errors.cvv?.message}</p>
+
+      <button>Pay</button>
+    </form>
+  );
+}
+```
+
+### Zod
+
+```js
+import { z } from "zod";
+import { getCardNumberDetails, isValidCvv, isValidExpiry, validateCardNumber } from "js-card-validation";
+import { messages } from "./messages";
+
+export const cardSchema = z
+  .object({
+    number: z.string().superRefine((value, context) => {
+      const { valid, reason } = validateCardNumber(value);
+      if (!valid) context.addIssue({ code: "custom", message: messages[reason] });
+    }),
+    expiry: z.string().refine((value) => {
+      const [month, year] = value.split("/");
+      return isValidExpiry(month, year);
+    }, "Check the expiry date"),
+    cvv: z.string(),
+  })
+  .refine(({ number, cvv }) => isValidCvv(cvv, getCardNumberDetails(number)?.code), {
+    path: ["cvv"],
+    message: "Check the security code",
+  });
+```
+
+### Yup
+
+```js
+import * as yup from "yup";
+import { getCardNumberDetails, isValidCvv, isValidExpiry, validateCardNumber } from "js-card-validation";
+import { messages } from "./messages";
+
+export const cardSchema = yup.object({
+  number: yup.string().defined().test("card-number", (value, context) => {
+    const { valid, reason } = validateCardNumber(value);
+    return valid || context.createError({ message: messages[reason] });
+  }),
+  expiry: yup.string().defined().test("expiry", "Check the expiry date", (value) => {
+    const [month, year] = value.split("/");
+    return isValidExpiry(month, year);
+  }),
+  cvv: yup.string().defined().test("cvv", "Check the security code", (value, context) =>
+    isValidCvv(value, getCardNumberDetails(context.parent.number)?.code)),
+});
+```
+
+### Using a schema with React Hook Form
+
+Install `@hookform/resolvers`, pass the schema to `useForm`, and leave out the `validate` options. Keep the `onChange` that formats the number.
+
+```js
+import { zodResolver } from "@hookform/resolvers/zod"; // or yupResolver from "@hookform/resolvers/yup"
+import { cardSchema } from "./card-schema";
+
+const form = useForm({
+  mode: "onTouched",
+  defaultValues: { number: "", expiry: "", cvv: "" },
+  resolver: zodResolver(cardSchema),
+});
 ```
 
 ## Upgrading from version 1
