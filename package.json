@@ -1,6 +1,6 @@
 {
   "name": "js-card-validation",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "JavaScript credit card validation: check card numbers (Luhn), CVV and expiry dates, detect the card type and format card inputs. Zero dependencies, with TypeScript types.",
   "type": "module",
   "main": "./lib/index.cjs",

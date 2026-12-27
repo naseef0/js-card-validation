@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.3
+
+- Rewrote the README: an example for every function, and advice on when to show errors while the user types. No code changes.
+
 ## 2.0.2
 
 - Added a [live demo](https://naseef0.github.io/js-card-validation/), which is now the package homepage.

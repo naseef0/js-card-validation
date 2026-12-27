@@ -68,15 +68,25 @@ const show = (id, text, result = "") => {
 const listLengths = (lengths) =>
   lengths.length === 1 ? `${lengths[0]}` : `${lengths.slice(0, -1).join(", ")} or ${lengths.at(-1)}`;
 
+/** Most cards have 16 digits, but Diners Club cards usually have 14. */
+const usualLength = (details) => {
+  const lengths = details?.lengths ?? [16];
+  return lengths.includes(16) && details?.code !== "Diners" ? 16 : lengths[0];
+};
+
 const describeNumber = () => {
   const details = getCardNumberDetails(number.value);
-  const { valid, reason } = validateCardNumber(number.value);
   const length = digitsOf(number.value).length;
+  const result = validateCardNumber(number.value);
+  const { valid } = result;
+  // A 16-digit Visa number passes through 13 digits, which is also a valid length.
+  const unfinished = result.reason === "checksum" && length < usualLength(details);
+  const reason = unfinished ? "unfinished" : result.reason;
 
   if (valid) return [`Valid ${details.displayName} number`, "valid"];
   if (reason === "empty") return ["Type a number or pick a test number"];
   if (reason === "checksum") return ["Checksum does not match. One of the digits is wrong.", "invalid"];
-  if (reason === "length") {
+  if (reason === "unfinished" || reason === "length") {
     const text = `${details.displayName} numbers have ${listLengths(details.lengths)} digits. This has ${length}.`;
     return [text, length > details.lengths.at(-1) ? "invalid" : ""];
   }
@@ -106,8 +116,7 @@ const describeCvv = () => {
 let printed = "";
 const printNumber = (digits, details) => {
   const lengths = details?.lengths ?? [16];
-  // Most cards have 16 digits, but Diners Club cards usually have 14.
-  const usual = lengths.includes(16) && details?.code !== "Diners" ? 16 : lengths[0];
+  const usual = usualLength(details);
   const slots = digits.length <= usual ? usual : lengths.find((n) => n >= digits.length) ?? digits.length;
   let position = 0;
   const characters = [...formatCardNumberValue(digits.padEnd(slots, "0"))].map((character) => {
