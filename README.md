@@ -2,6 +2,8 @@
 
 JavaScript credit card validation for Node.js 18+ and browsers. No dependencies, and TypeScript types are included.
 
+**[Try the live demo](https://naseef0.github.io/js-card-validation/)**
+
 - Validate credit and debit card numbers with the Luhn checksum
 - Detect the card type while the user types: Visa, MasterCard, Amex, Discover, Diners Club, JCB, UnionPay, Maestro and RuPay
 - Check CVV codes and expiry dates
@@ -96,6 +98,56 @@ document.querySelector("#card").addEventListener("input", (event) => {
 });
 // 4111111111111111 -> 4111 1111 1111 1111
 // 378282246310005  -> 3782 822463 10005
+```
+
+### React
+
+```jsx
+import { useState } from "react";
+import { formatCardNumber, validateCardNumber } from "js-card-validation";
+
+export function CardNumberInput() {
+  const [number, setNumber] = useState("");
+  const { valid, reason } = validateCardNumber(number);
+
+  const handleChange = (event) => {
+    formatCardNumber(event, event.target.value, event.target.selectionStart);
+    setNumber(event.target.value);
+  };
+
+  return (
+    <label>
+      Card number
+      <input value={number} onChange={handleChange} inputMode="numeric" autoComplete="cc-number" />
+      {valid ? "Valid" : reason}
+    </label>
+  );
+}
+```
+
+### Vue
+
+```vue
+<script setup>
+import { computed, ref } from "vue";
+import { formatCardNumber, validateCardNumber } from "js-card-validation";
+
+const number = ref("");
+const result = computed(() => validateCardNumber(number.value));
+
+function handleInput(event) {
+  formatCardNumber(event, event.target.value, event.target.selectionStart);
+  number.value = event.target.value;
+}
+</script>
+
+<template>
+  <label>
+    Card number
+    <input :value="number" @input="handleInput" inputmode="numeric" autocomplete="cc-number" />
+    {{ result.valid ? "Valid" : result.reason }}
+  </label>
+</template>
 ```
 
 A valid number only means it is well formed. It does not mean the card exists or can be charged.
