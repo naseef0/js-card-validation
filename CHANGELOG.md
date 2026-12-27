@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.4
+
+- Added React Hook Form, Zod and Yup examples to the README. No code changes.
+
 ## 2.0.3
 
 - Rewrote the README: an example for every function, and advice on when to show errors while the user types. No code changes.

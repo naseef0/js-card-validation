@@ -359,6 +359,8 @@ const selectTab = (selected) => {
     tab.tabIndex = active ? 0 : -1;
     $(tab.getAttribute("aria-controls")).hidden = !active;
   }
+  // The tabs scroll sideways on small screens.
+  selected.scrollIntoView({ block: "nearest", inline: "nearest" });
 };
 tabs.forEach((tab, index) => {
   tab.addEventListener("click", () => {
@@ -373,7 +375,7 @@ tabs.forEach((tab, index) => {
     next.focus();
   });
 });
-for (const code of document.querySelectorAll("#panel-react code, #panel-vue code")) {
+for (const code of document.querySelectorAll("[role=tabpanel][hidden] code")) {
   highlight(code, code.textContent);
 }
 

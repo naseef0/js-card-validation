@@ -151,11 +151,12 @@ section > div > p { max-width: 62ch; }
 .sum { font-weight: 600; }
 
 .window-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.5rem 0.6rem 0.5rem 1.25rem; border-bottom: 1px solid #333; }
-[role="tablist"] { display: flex; gap: clamp(0.9rem, 3vw, 1.5rem); }
-[role="tab"] { padding: 0.25rem 0; color: #a3a3a3; font-size: 0.9375rem; }
+[role="tablist"] { display: flex; min-width: 0; gap: clamp(0.9rem, 3vw, 1.5rem); padding-bottom: 0.3rem; overflow-x: auto; scrollbar-width: none; }
+[role="tablist"]::-webkit-scrollbar { display: none; }
+[role="tab"] { flex: none; padding: 0.25rem 0; color: #a3a3a3; font-size: 0.9375rem; }
 [role="tab"]:hover { color: #fff; }
 [role="tab"][aria-selected="true"] { color: #fff; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.4em; }
-pre { padding: 1.25rem; overflow-x: auto; line-height: 1.7; tab-size: 2; }
+pre { max-height: 36rem; padding: 1.25rem; overflow: auto; line-height: 1.7; tab-size: 2; }
 .t-comment { color: #8f8f8f; }
 .t-string { color: #c2c2c2; }
 .t-keyword { font-weight: 700; }
