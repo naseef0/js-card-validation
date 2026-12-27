@@ -20,6 +20,7 @@
   --valid: #00803c;
   --invalid: #d0021b;
   --mono: "Chivo Mono", ui-monospace, monospace;
+  --code: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 * { box-sizing: border-box; }
@@ -37,7 +38,8 @@ h1 { max-width: 12ch; font-size: clamp(2.5rem, 5.2vw, 4.25rem); font-weight: 600
 h2 { font-size: 1.0625rem; font-weight: 600; line-height: 1.55; }
 a { color: inherit; text-underline-offset: 0.22em; }
 button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-code, pre { font-family: var(--mono); }
+code, pre { font-family: var(--code); font-size: 0.9375rem; }
+p code { padding: 0.12em 0.4em; border-radius: 0.3em; background: #efefef; font-size: 0.875em; }
 :focus-visible { outline: 2px solid #000; outline-offset: 4px; }
 
 .wrap { width: min(100% - 2.5rem, 70rem); margin-inline: auto; }
@@ -58,9 +60,14 @@ code, pre { font-family: var(--mono); }
 .pitch { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 1.75rem; }
 .pitch > p { max-width: 36ch; font-size: 1.25rem; line-height: 1.45; }
 
-.install { display: flex; align-items: baseline; gap: 1.25rem; }
+/* Code blocks: black like the card, with greys instead of syntax colours */
+.install, .window { border-radius: 0.6rem; background: #000; color: #fff; }
+.install :focus-visible, .window :focus-visible { outline-color: #fff; outline-offset: 2px; }
+.install { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: fit-content; max-width: 100%; padding: 0.5rem 0.6rem 0.5rem 1.1rem; }
 .install code { overflow-x: auto; white-space: nowrap; }
-.install button { flex: none; min-width: 4rem; padding: 0.4rem 0; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 0.22em; }
+.install code::before { content: "$ "; color: #8f8f8f; }
+.copy { flex: none; min-width: 5.2rem; padding: 0.4rem 0.8rem; border: 1px solid #5c5c5c; border-radius: 0.35rem; font-size: 0.875rem; font-weight: 500; }
+.copy:hover { border-color: #fff; background: #fff; color: #000; }
 
 /* Card, in the proportions of a real one: 85.6 x 54 mm */
 .scene { perspective: 75rem; }
@@ -71,7 +78,9 @@ code, pre { font-family: var(--mono); }
 .front { display: flex; flex-direction: column; justify-content: space-between; padding: 7cqw; }
 .card-top { display: flex; align-items: center; justify-content: space-between; }
 .chip { width: 11.5cqw; }
-.card-top b { font-size: 5.6cqw; font-weight: 600; line-height: 1; }
+.card-top { height: 13cqw; }
+.card-top img { display: block; width: auto; max-width: 24cqw; height: auto; max-height: 13cqw; }
+#card-type { font-size: 5.6cqw; font-weight: 600; line-height: 1; }
 .card-number { margin-top: auto; padding-bottom: 5.5cqw; white-space: pre; font: 400 7cqw/1 var(--mono); }
 .card-number.long { font-size: 5.9cqw; }
 .card-number .empty { opacity: 0.4; }
@@ -86,7 +95,7 @@ code, pre { font-family: var(--mono); }
 /* Form */
 .panel { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem 1.75rem; margin-top: 2.25rem; }
 #number-field { grid-column: 1 / -1; }
-.field label { color: var(--grey); font-size: 0.9375rem; }
+.field label, .feedback label { color: var(--grey); font-size: 0.9375rem; }
 .control { position: relative; }
 .control input {
   width: 100%;
@@ -107,8 +116,8 @@ code, pre { font-family: var(--mono); }
 .invalid input:focus { box-shadow: 0 2px 0 0 var(--invalid); }
 
 .submit { display: grid; grid-column: 1 / -1; gap: 0.6rem; }
-.submit button { padding: 0.85rem 1rem; border: 1px solid #000; border-radius: 0.4rem; background: #000; color: #fff; font-weight: 600; }
-.submit button:hover { background: #fff; color: #000; }
+.button { padding: 0.85rem 1rem; border: 1px solid #000; border-radius: 0.4rem; background: #000; color: #fff; font-weight: 600; }
+.button:hover { background: #fff; color: #000; }
 .submit p { min-height: 1.55em; font-weight: 600; }
 .submit .valid { color: var(--valid); }
 .submit .invalid { color: var(--invalid); }
@@ -141,13 +150,24 @@ section > div > p { max-width: 62ch; }
 .digits .doubled .counted { font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
 .sum { font-weight: 600; }
 
-[role="tablist"] { display: flex; gap: 1.5rem; }
-[role="tab"] { padding: 0; color: var(--grey); }
-[role="tab"]:hover { color: #000; }
-[role="tab"][aria-selected="true"] { color: #000; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.35em; }
-pre { margin-block: 1.5rem; overflow-x: auto; font-size: 0.9375rem; line-height: 1.7; }
-.t-comment { color: var(--grey); }
+.window-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.5rem 0.6rem 0.5rem 1.25rem; border-bottom: 1px solid #333; }
+[role="tablist"] { display: flex; gap: clamp(0.9rem, 3vw, 1.5rem); }
+[role="tab"] { padding: 0.25rem 0; color: #a3a3a3; font-size: 0.9375rem; }
+[role="tab"]:hover { color: #fff; }
+[role="tab"][aria-selected="true"] { color: #fff; font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.4em; }
+pre { padding: 1.25rem; overflow-x: auto; line-height: 1.7; tab-size: 2; }
+.t-comment { color: #8f8f8f; }
+.t-string { color: #c2c2c2; }
 .t-keyword { font-weight: 700; }
+.window + p { margin-top: 1.25rem; }
+
+.feedback { display: grid; gap: 1.5rem; max-width: 34rem; }
+.feedback select, .feedback textarea { display: block; width: 100%; margin-top: 0.4rem; padding: 0.7rem 0.85rem; border: 1px solid #767676; border-radius: 0.4rem; background: #fff; color: #000; font: inherit; }
+.feedback select { padding-right: 2.5rem; appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 0.95rem center / 0.75rem; cursor: pointer; }
+.feedback textarea { resize: vertical; }
+.feedback .invalid textarea { border-color: var(--invalid); }
+.feedback .message { min-height: 1.3em; }
+.feedback .button { justify-self: start; padding-inline: 1.5rem; }
 
 .table { overflow-x: auto; }
 table { width: 100%; min-width: 44rem; border-collapse: collapse; text-align: left; }
@@ -168,8 +188,9 @@ footer nav { display: flex; flex-wrap: wrap; gap: 0.3rem 1.4rem; }
 }
 
 @media (max-width: 26rem) {
-  .install { gap: 0.9rem; }
-  .install code { font-size: 0.9375rem; }
+  .install { gap: 0.5rem; padding-left: 0.8rem; }
+  .install code, pre { font-size: 0.8125rem; }
+  .copy { min-width: 4.4rem; padding-inline: 0.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

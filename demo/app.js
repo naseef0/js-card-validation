@@ -7,6 +7,26 @@ import {
   isValidExpiry,
   validateCardNumber,
 } from "../main.js";
+import amex from "./logos/amex.svg";
+import diners from "./logos/diners.svg";
+import discover from "./logos/discover.svg";
+import jcb from "./logos/jcb.svg";
+import maestro from "./logos/maestro.svg";
+import mastercard from "./logos/mastercard.svg";
+import unionpay from "./logos/unionpay.svg";
+import visa from "./logos/visa.svg";
+
+// Cards without a logo here, such as RuPay, show their name instead.
+const logos = {
+  Visa: visa,
+  MasterCard: mastercard,
+  Amex: amex,
+  Discover: discover,
+  Diners: diners,
+  JCB: jcb,
+  UnionPay: unionpay,
+  Maestro: maestro,
+};
 
 const samples = {
   Visa: "4111111111111111",
@@ -86,7 +106,8 @@ const describeCvv = () => {
 let printed = "";
 const printNumber = (digits, details) => {
   const lengths = details?.lengths ?? [16];
-  const usual = lengths.includes(16) ? 16 : lengths[0];
+  // Most cards have 16 digits, but Diners Club cards usually have 14.
+  const usual = lengths.includes(16) && details?.code !== "Diners" ? 16 : lengths[0];
   const slots = digits.length <= usual ? usual : lengths.find((n) => n >= digits.length) ?? digits.length;
   let position = 0;
   const characters = [...formatCardNumberValue(digits.padEnd(slots, "0"))].map((character) => {
@@ -172,11 +193,26 @@ isValidExpiry("12", "20"); // false
 isValidCvv("1234", "Amex"); // true`);
 };
 
+let brand;
+const showBrand = (details) => {
+  if (brand === details?.code) return;
+  brand = details?.code;
+  const logo = logos[brand];
+  if (!logo) {
+    $("card-type").textContent = details?.displayName ?? "";
+    return;
+  }
+  const image = element("img");
+  image.src = logo;
+  image.alt = details.displayName;
+  $("card-type").replaceChildren(image);
+};
+
 const update = () => {
   $("result").textContent = "";
   const digits = digitsOf(number.value);
   const details = getCardNumberDetails(digits);
-  $("card-type").textContent = details?.displayName ?? "";
+  showBrand(details);
   $("card-expiry").textContent = expiry.value || "MM/YY";
   $("card-cvv").textContent = cvv.value || "•••";
   printNumber(digits, details);
@@ -243,15 +279,67 @@ $("form").addEventListener("submit", (event) => {
   firstInvalid?.focus();
 });
 
-$("copy").addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText($("install").textContent);
-    $("copy").textContent = "Copied";
-  } catch {
-    getSelection().selectAllChildren($("install"));
-    $("copy").textContent = "Selected";
+for (const button of document.querySelectorAll(".copy")) {
+  button.addEventListener("click", async () => {
+    const code = document.querySelector(button.dataset.copy);
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      button.textContent = "Copied";
+    } catch {
+      getSelection().selectAllChildren(code);
+      button.textContent = "Selected";
+    }
+    setTimeout(() => { button.textContent = "Copy"; }, 2000);
+  });
+}
+
+const topics = {
+  card: { name: "Request a new card", question: "Which card, and what do its numbers start with?" },
+  wrong: { name: "Report a wrong result", question: "What happened, and what did you expect?" },
+  bug: { name: "Report another problem", question: "What went wrong, and in which browser or Node.js version?" },
+  idea: { name: "Suggest an improvement", question: "What would you like to see?" },
+  question: { name: "Ask a question", question: "What would you like to know?" },
+};
+
+const showDetailsError = (text) => {
+  $("details-message").textContent = text;
+  $("details-field").className = text ? "invalid" : "";
+  $("details").setAttribute("aria-invalid", String(Boolean(text)));
+};
+
+const showTopic = () => {
+  $("details-label").textContent = topics[$("topic").value].question;
+  showDetailsError("");
+};
+
+for (const [value, { name }] of Object.entries(topics)) $("topic").append(new Option(name, value));
+$("topic").addEventListener("change", showTopic);
+$("details").addEventListener("input", () => showDetailsError(""));
+showTopic();
+
+// Put together when needed, so simple spam bots do not find the address in the page.
+const mailAddress = () => ["naseefro2", "gmail.com"].join("@");
+
+$("feedback-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const details = $("details").value.trim();
+  let error = "";
+  if (!details) error = "Write a short message first";
+  // Email is not a safe place for card details, so never pass on a possible full card number.
+  else if (/\d(?:[\s-]*\d){11,}/.test(details)) error = "Remove the card number. The first 6 digits are enough.";
+  if (error) {
+    showDetailsError(error);
+    $("details").focus();
+    return;
   }
-  setTimeout(() => { $("copy").textContent = "Copy"; }, 2000);
+  const summary = details.split("\n")[0];
+  const subject = `js-card-validation: ${topics[$("topic").value].name}: ${summary.length > 60 ? `${summary.slice(0, 60).trimEnd()}…` : summary}`;
+  const body = `${details}\n\nSent from the js-card-validation demo page`.replace(/\r?\n/g, "\r\n");
+  const link = $("mail-link");
+  link.textContent = mailAddress();
+  link.href = `mailto:${mailAddress()}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  $("mail-help").hidden = false;
+  link.click();
 });
 
 const tabs = [...document.querySelectorAll("[role=tab]")];
