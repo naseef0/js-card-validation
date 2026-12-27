@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1
+
+- Clearer package description, keywords and README introduction. No code changes.
+
 ## 2.0.0
 
 ### Breaking changes

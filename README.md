@@ -1,6 +1,11 @@
 # js-card-validation
 
-Identify, validate and format payment card numbers in JavaScript. No dependencies, works in Node.js 18+ and browsers, and includes TypeScript types.
+JavaScript credit card validation for Node.js 18+ and browsers. No dependencies, and TypeScript types are included.
+
+- Validate credit and debit card numbers with the Luhn checksum
+- Detect the card type while the user types: Visa, MasterCard, Amex, Discover, Diners Club, JCB, UnionPay, Maestro and RuPay
+- Check CVV codes and expiry dates
+- Format card number inputs without moving the caret
 
 ```sh
 npm install js-card-validation
