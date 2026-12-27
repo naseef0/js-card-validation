@@ -1,20 +1,58 @@
 {
   "name": "js-card-validation",
-  "version": "1.0.7",
+  "version": "2.0.0",
   "description": "Payment card validation using javascript",
-  "main": "index.js",
-  "module": "main.js",
+  "type": "module",
+  "main": "./lib/index.cjs",
+  "module": "./main.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./index.d.ts",
+        "default": "./main.js"
+      },
+      "require": {
+        "types": "./lib/index.d.cts",
+        "default": "./lib/index.cjs"
+      }
+    },
+    "./main.js": {
+      "types": "./index.d.ts",
+      "default": "./main.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "main.js",
+    "index.d.ts",
+    "lib"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "esbuild main.js --format=cjs --target=es2018 --outfile=lib/index.cjs && node -e \"fs.copyFileSync('index.d.ts', 'lib/index.d.cts')\"",
+    "test": "npm run build && node --test test.js",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm test",
+    "test:browser": "node --test test.browser.js"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/naseef0/js-card-validation.git"
   },
   "keywords": [
-    "javascript",
-    "node",
-    "npm"
+    "credit-card",
+    "card-validation",
+    "card-number",
+    "payment",
+    "luhn",
+    "visa",
+    "mastercard",
+    "amex",
+    "formatter"
   ],
   "author": "Naseef O",
   "license": "MIT",
@@ -22,7 +60,8 @@
     "url": "https://github.com/naseef0/js-card-validation/issues"
   },
   "homepage": "https://github.com/naseef0/js-card-validation#readme",
-  "dependencies": {
-    "esm": "^3.2.25"
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1"
   }
 }

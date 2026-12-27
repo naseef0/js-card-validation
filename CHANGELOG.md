@@ -1,0 +1,34 @@
+# Changelog
+
+## 2.0.0
+
+### Breaking changes
+
+- `isValidCardNumber` now checks the Luhn checksum, rejects anything but digits, spaces and dashes, and returns `false` when the number does not belong to the given `type`. It always returns a boolean.
+- `isValidCardLength` uses the lengths of the recognised card type. The 16-digit default only applies to unrecognised cards.
+- Card details are read-only and no longer include `imageUrl`, which pointed to files that were not in the package.
+- Lookups return `null`, not `undefined`, when there is no match.
+- `formatCardNumber` removes letters and formats Amex as 4-6-5.
+- Only `js-card-validation` and `js-card-validation/main.js` can be imported. `js-card-validation/index.js` is gone.
+- Node.js 18 or later is required.
+
+### Added
+
+- Discover, Diners Club, JCB, UnionPay, Maestro and RuPay.
+- 13 and 19-digit Visa numbers.
+- `validateCardNumber`, which explains why a number is invalid.
+- `isValidCvv` and `isValidExpiry`.
+- `formatCardNumberValue`, which formats a string without an input event.
+- TypeScript types.
+
+### Fixed
+
+- `require("js-card-validation")` crashed recent versions of Node.js. The `esm` dependency has been removed.
+- Named ES module imports failed in Node.js.
+- MasterCard is recognised while the number is being typed.
+- Numbers containing spaces or dashes are accepted.
+
+### Deprecated
+
+- `getCardDetailsByDetails`: use `getCardDetailsByType`.
+- `getCardDefaultImageByDetails`: always returns `""`.
