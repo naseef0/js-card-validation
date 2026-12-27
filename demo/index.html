@@ -5,74 +5,171 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>JavaScript credit card validation – live demo of js-card-validation</title>
   <meta name="description" content="Try JavaScript credit card validation live: Luhn checksum, card type detection for Visa, MasterCard, Amex, RuPay and more, CVV and expiry checks, and input formatting.">
+  <meta name="theme-color" content="#ffffff">
   <link rel="canonical" href="https://naseef0.github.io/js-card-validation/">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect y='5' width='32' height='22' rx='4' fill='%232436a6'/%3E%3Cpath d='M0 16q4-8 8 0t8 0 8 0 8 0' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect y='5' width='32' height='22' rx='4' fill='%23000'/%3E%3Crect x='5' y='12' width='7' height='6' rx='1.5' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="intro">
-    <h1>JavaScript credit card validation</h1>
-    <p>Type on the card to see <strong>js-card-validation</strong> format the number, recognise the card type and check every field.</p>
-    <nav aria-label="Project links">
-      <a href="https://github.com/naseef0/js-card-validation">Documentation on GitHub</a>
-      <a href="https://www.npmjs.com/package/js-card-validation">Package on npm</a>
-    </nav>
-  </header>
+      <header class="bar wrap">
+      <a class="brand" href="#top">js-card-validation</a>
+      <nav aria-label="Main">
+        <a href="https://www.npmjs.com/package/js-card-validation">npm</a>
+        <a href="https://github.com/naseef0/js-card-validation">GitHub</a>
+      </nav>
+    </header>
 
-  <main>
-    <section class="try" aria-label="Try it">
-      <div class="card-column">
-        <form class="card" id="form" autocomplete="off" novalidate>
-          <svg id="strands" viewBox="0 0 856 540" preserveAspectRatio="none" aria-hidden="true"></svg>
-          <output id="type" class="card-type" for="number"></output>
-          <label class="field number">
-            <span>Card number</span>
-            <input id="number" type="text" inputmode="numeric" autocomplete="off" maxlength="23" spellcheck="false" aria-describedby="number-message privacy">
-          </label>
-          <label class="field expiry">
-            <span>Expires</span>
-            <input id="expiry" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="MM/YY" aria-describedby="expiry-message">
-          </label>
-          <label class="field cvv">
-            <span>CVV</span>
-            <input id="cvv" type="text" inputmode="numeric" autocomplete="off" maxlength="4" aria-describedby="cvv-message">
-          </label>
+    <main class="hero wrap" id="top">
+      <div class="pitch">
+        <h1>JavaScript credit card validation, as you type</h1>
+        <p>Recognise the card, format the number and catch mistakes. 1.3 kB compressed, with no dependencies.</p>
+        <div class="install">
+          <code id="install">npm install js-card-validation</code>
+          <button type="button" id="copy">Copy</button>
+        </div>
+      </div>
+
+      <div class="checkout">
+        <div class="scene" id="scene" aria-hidden="true">
+          <div class="card" id="card">
+            <div class="face front">
+              <div class="card-top">
+                <svg class="chip" viewBox="0 0 50 38"><path d="M7 1h36a6 6 0 0 1 6 6v24a6 6 0 0 1-6 6H7a6 6 0 0 1-6-6V7a6 6 0 0 1 6-6ZM1 13h15v12H1M49 13H34v12h15M16 1v36M34 1v36M16 19h18" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+                <b id="card-type"></b>
+              </div>
+              <div class="card-number" id="card-number"></div>
+              <div class="card-foot"><span>Valid thru <b id="card-expiry"></b></span></div>
+            </div>
+            <div class="face back">
+              <div class="stripe"></div>
+              <div class="signature"><span></span><b id="card-cvv"></b></div>
+              <p>Test card for js-card-validation. Not for payment.</p>
+            </div>
+          </div>
+        </div>
+
+        <form class="panel" id="form" autocomplete="off" novalidate>
+          <div class="field" id="number-field">
+            <label for="number">Card number</label>
+            <div class="control"><input id="number" type="text" inputmode="numeric" autocomplete="off" maxlength="23" spellcheck="false" placeholder="1234 5678 9012 3456" aria-describedby="number-message"><i></i></div>
+            <p id="number-message" class="message" role="status"></p>
+          </div>
+          <div class="field" id="expiry-field">
+            <label for="expiry">Expiry date</label>
+            <div class="control"><input id="expiry" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="MM/YY" aria-describedby="expiry-message"><i></i></div>
+            <p id="expiry-message" class="message" role="status"></p>
+          </div>
+          <div class="field" id="cvv-field">
+            <label for="cvv">CVV</label>
+            <div class="control"><input id="cvv" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="123" aria-describedby="cvv-message"><i></i></div>
+            <p id="cvv-message" class="message" role="status"></p>
+          </div>
+          <div class="submit">
+            <button type="submit">Validate</button>
+            <p id="result" role="status"></p>
+          </div>
         </form>
-        <p id="privacy" class="privacy">Use a test number, not your own card. The checks run in this page and nothing you type is sent anywhere.</p>
+        <div class="tests">
+          <h2 id="tests-title">Test numbers</h2>
+          <div id="samples" role="group" aria-labelledby="tests-title"></div>
+          <p>Please do not use your own card. Nothing you type leaves this page.</p>
+        </div>
       </div>
+    </main>
 
-      <div class="results">
-        <h2>Checks</h2>
-        <dl aria-live="polite">
-          <div><dt>Card number</dt><dd id="number-message"></dd></div>
-          <div><dt>Expiry date</dt><dd id="expiry-message"></dd></div>
-          <div><dt>CVV</dt><dd id="cvv-message"></dd></div>
-        </dl>
-        <h2 id="samples-title">Test numbers</h2>
-        <div id="samples" class="samples" role="group" aria-labelledby="samples-title"></div>
-      </div>
-    </section>
-
-    <section class="checksum" aria-labelledby="checksum-title">
-      <h2 id="checksum-title">How the checksum works</h2>
-      <p>Counting from the right, every second digit is doubled. If that gives more than 9, subtract 9. A valid number adds up to a multiple of 10.</p>
+  <section class="wrap" aria-labelledby="checksum-title">
+    <h2 id="checksum-title">The checksum</h2>
+    <div>
+      <p>Counting from the right, every second digit is doubled. If that gives more than 9, 9 is subtracted. A correct number adds up to a multiple of 10.</p>
       <ol id="digits" class="digits"></ol>
       <p id="sum" class="sum"></p>
-    </section>
+    </div>
+  </section>
 
-    <section class="code" aria-labelledby="code-title">
-      <h2 id="code-title">Use it in your project</h2>
-      <div class="install">
-        <code id="install">npm install js-card-validation</code>
-        <button type="button" id="copy">Copy</button>
+  <section class="wrap" id="code" aria-labelledby="code-title">
+    <h2 id="code-title">The code</h2>
+    <div class="editor">
+      <div role="tablist" aria-label="Examples">
+        <button role="tab" type="button" id="tab-js" aria-controls="panel-js" aria-selected="true">JavaScript</button>
+        <button role="tab" type="button" id="tab-react" aria-controls="panel-react" aria-selected="false" tabindex="-1">React</button>
+        <button role="tab" type="button" id="tab-vue" aria-controls="panel-vue" aria-selected="false" tabindex="-1">Vue</button>
       </div>
-      <pre tabindex="0" aria-label="Example code"><code id="snippet"></code></pre>
-      <p><a href="https://github.com/naseef0/js-card-validation#react">React</a> and <a href="https://github.com/naseef0/js-card-validation#vue">Vue</a> examples are in the documentation.</p>
-    </section>
-  </main>
+      <pre role="tabpanel" id="panel-js" aria-labelledby="tab-js" tabindex="0"><code id="snippet"></code></pre>
+      <pre role="tabpanel" id="panel-react" aria-labelledby="tab-react" tabindex="0" hidden><code>import { useState } from "react";
+import { formatCardNumber, validateCardNumber } from "js-card-validation";
 
-  <footer>
-    <p>Free to use under the MIT License. A valid number is well formed, but the card may not exist or have funds.</p>
+export function CardNumberInput() {
+  const [number, setNumber] = useState("");
+  const { valid, reason } = validateCardNumber(number);
+
+  const handleChange = (event) =&gt; {
+    formatCardNumber(event, event.target.value, event.target.selectionStart);
+    setNumber(event.target.value);
+  };
+
+  return (
+    &lt;label&gt;
+      Card number
+      &lt;input value={number} onChange={handleChange} inputMode="numeric" autoComplete="cc-number" /&gt;
+      {valid ? "Valid" : reason}
+    &lt;/label&gt;
+  );
+}</code></pre>
+      <pre role="tabpanel" id="panel-vue" aria-labelledby="tab-vue" tabindex="0" hidden><code>&lt;script setup&gt;
+import { computed, ref } from "vue";
+import { formatCardNumber, validateCardNumber } from "js-card-validation";
+
+const number = ref("");
+const result = computed(() =&gt; validateCardNumber(number.value));
+
+function handleInput(event) {
+  formatCardNumber(event, event.target.value, event.target.selectionStart);
+  number.value = event.target.value;
+}
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;label&gt;
+    Card number
+    &lt;input :value="number" @input="handleInput" inputmode="numeric" autocomplete="cc-number" /&gt;
+    {{ result.valid ? "Valid" : result.reason }}
+  &lt;/label&gt;
+&lt;/template&gt;</code></pre>
+      <p>Works with <code>import</code> and <code>require</code>, and includes TypeScript types. <a href="https://github.com/naseef0/js-card-validation#api">Read the full API</a></p>
+    </div>
+  </section>
+
+  <section class="wrap" id="cards" aria-labelledby="cards-title">
+    <h2 id="cards-title">Supported cards</h2>
+    <div>
+    <div class="table" tabindex="0" role="region" aria-labelledby="cards-title">
+      <table>
+        <thead><tr><th scope="col">Card</th><th scope="col">Starts with</th><th scope="col">Digits</th><th scope="col">CVV digits</th></tr></thead>
+        <tbody>
+            <tr><th scope="row">Visa</th><td>4</td><td>13, 16 or 19</td><td>3</td></tr>
+            <tr><th scope="row">MasterCard</th><td>51–55, 2221–2720</td><td>16</td><td>3</td></tr>
+            <tr><th scope="row">American Express</th><td>34, 37</td><td>15</td><td>4</td></tr>
+            <tr><th scope="row">RuPay</th><td>508, 606–608, 652–653, 817–820 (parts)</td><td>16</td><td>3</td></tr>
+            <tr><th scope="row">Discover</th><td>6011, 644–649, 65</td><td>16 or 19</td><td>3</td></tr>
+            <tr><th scope="row">Diners Club</th><td>300–305, 36, 38, 39</td><td>14, 16 or 19</td><td>3</td></tr>
+            <tr><th scope="row">JCB</th><td>3528–3589</td><td>16 to 19</td><td>3</td></tr>
+            <tr><th scope="row">UnionPay</th><td>62, 8100–8171</td><td>16 to 19</td><td>3</td></tr>
+            <tr><th scope="row">Maestro</th><td>5018, 5020, 5038, 5893, 6304, 6759, 6761–6763</td><td>12 to 19</td><td>3</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>UnionPay numbers skip the checksum, because some genuine cards do not follow it.</p>
+    </div>
+  </section>
+
+  <footer class="wrap">
+      <p>A valid number is well formed. It does not mean the card exists or can be charged. Card names belong to their owners, and this project is not affiliated with them.</p>
+      <nav aria-label="Footer">
+        <a href="https://github.com/naseef0/js-card-validation">GitHub</a>
+        <a href="https://www.npmjs.com/package/js-card-validation">npm</a>
+        <a href="https://github.com/naseef0/js-card-validation/issues">Report a problem</a>
+        <a href="https://github.com/naseef0/js-card-validation/blob/main/LICENSE">MIT License</a>
+      </nav>
   </footer>
   <script type="module" src="app.js"></script>
 </body>
