@@ -1,0 +1,23 @@
+# Publishes to npm when a GitHub release is published.
+# Uses npm trusted publishing: no token is needed, and provenance is added automatically.
+# Set it up once at npmjs.com > package settings > Trusted publisher, with workflow "publish.yml".
+name: Publish
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm publish
