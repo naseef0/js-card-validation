@@ -33,9 +33,16 @@ const element = (tag, text, className) => {
   return node;
 };
 
-const show = (id, text, state = "") => {
-  if ($(id).textContent !== text) $(id).textContent = text;
-  $(id).className = state;
+/** Fields checked with the Validate button. Unfinished entries in these are errors, not hints. */
+const checked = new Set();
+
+/** Show a message under a field and mark the field as valid, invalid or neither. */
+const show = (id, text, result = "") => {
+  const state = result || (checked.has(id) ? "invalid" : "");
+  const message = $(`${id}-message`);
+  if (message.textContent !== text) message.textContent = text;
+  $(`${id}-field`).className = `field ${state}`;
+  $(id).setAttribute("aria-invalid", String(state === "invalid"));
 };
 
 const listLengths = (lengths) =>
@@ -75,82 +82,108 @@ const describeCvv = () => {
   return [expected, cvv.value.length > (details?.cvvLength ?? 4) ? "invalid" : ""];
 };
 
-/** Each digit draws three parallel waves. Its position and value decide their shape. */
-const strandPath = (digit, index) => {
-  const waves = 1.5 + digit * 0.35;
-  const height = 60 + ((digit * 37 + index * 53) % 150);
-  let path = "";
-  for (let copy = 0; copy < 3; copy += 1) {
-    for (let x = 0; x <= 856; x += 8) {
-      const t = x / 856;
-      const swell = 0.35 + 0.65 * Math.sin(Math.PI * t) ** 2;
-      const y = 270 + Math.sin(t * waves * 2 * Math.PI + index * 0.7 + copy * 0.12) * height * swell;
-      path += `${x ? "L" : "M"}${x} ${y.toFixed(1)}`;
-    }
-  }
-  return path;
-};
-
-const drawStrands = (digits) => {
-  const svg = $("strands");
-  while (svg.childElementCount > digits.length) svg.lastElementChild.remove();
-  [...digits].forEach((digit, index) => {
-    const current = svg.children[index];
-    if (current?.dataset.digit === digit) return;
-    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("d", strandPath(Number(digit), index));
-    path.setAttribute("pathLength", "1");
-    path.dataset.digit = digit;
-    path.classList.add("new");
-    path.addEventListener("animationend", () => path.classList.remove("new"));
-    if (current) current.replaceWith(path);
-    else svg.append(path);
+/** The number as printed on the card, with dots for digits still to come. */
+let printed = "";
+const printNumber = (digits, details) => {
+  const lengths = details?.lengths ?? [16];
+  const usual = lengths.includes(16) ? 16 : lengths[0];
+  const slots = digits.length <= usual ? usual : lengths.find((n) => n >= digits.length) ?? digits.length;
+  let position = 0;
+  const characters = [...formatCardNumberValue(digits.padEnd(slots, "0"))].map((character) => {
+    if (character === " ") return element("span", " ");
+    const index = position;
+    position += 1;
+    if (index >= digits.length) return element("span", "•", "empty");
+    return element("span", digits[index], printed[index] === digits[index] ? "" : "new");
   });
+  printed = digits;
+  $("card-number").replaceChildren(...characters);
+  $("card-number").classList.toggle("long", characters.length > 19);
 };
 
-const showChecksum = (digits) => {
+const showChecksum = (digits, details, numberState = "") => {
+  const list = $("digits");
   let sum = 0;
-  const items = [...digits].map((digit, index) => {
+  while (list.childElementCount > digits.length) list.lastElementChild.remove();
+  [...digits].forEach((digit, index) => {
     const doubled = (digits.length - index) % 2 === 0;
     let counted = Number(digit) * (doubled ? 2 : 1);
     if (counted > 9) counted -= 9;
     sum += counted;
-    const item = element("li", undefined, doubled ? "doubled" : "");
-    item.append(element("span", digit, "digit"), element("span", counted, "counted"));
-    return item;
+    let item = list.children[index];
+    if (!item) {
+      item = element("li");
+      item.append(element("span", "", "digit"), element("span", "", "counted"));
+      list.append(item);
+    }
+    item.className = doubled ? "doubled" : "";
+    item.children[0].textContent = digit;
+    item.children[1].textContent = counted;
   });
-  $("digits").replaceChildren(...items);
 
-  if (!digits) show("sum", "Enter a card number to see the sum.", "sum");
-  else if (getCardNumberDetails(digits)?.code === "UnionPay") {
-    show("sum", `Total ${sum}. This check is skipped for UnionPay, because some genuine cards do not follow it.`, "sum");
-  } else {
-    show("sum", `Total ${sum}. ${sum % 10 === 0 ? "This is a multiple of 10." : "This is not a multiple of 10."}`, "sum");
+  const passes = sum % 10 === 0;
+  const skipped = details?.code === "UnionPay";
+  $("sum").className = `sum ${skipped ? "" : numberState}`;
+  if (!digits) $("sum").textContent = "Type a card number to see it add up";
+  else if (skipped) $("sum").textContent = `Total ${sum}. Not checked for UnionPay.`;
+  else $("sum").textContent = `Total ${sum}, ${passes ? "a multiple of 10" : "not a multiple of 10"}`;
+};
+
+/** Mark up code without a syntax highlighting library. */
+const token = /(\/\/.*|\/\*[\s\S]*?\*\/)|("[^"]*")|\b(import|from|export|function|const|return|setup)\b|\b([A-Za-z]\w*)(?=\()/g;
+const highlight = (code, text) => {
+  const parts = [];
+  let end = 0;
+  for (const match of text.matchAll(token)) {
+    parts.push(text.slice(end, match.index));
+    const kind = ["comment", "string", "keyword", "call"][match.slice(1).findIndex(Boolean)];
+    parts.push(element("span", match[0], `t-${kind}`));
+    end = match.index + match[0].length;
   }
+  code.replaceChildren(...parts, text.slice(end));
 };
 
 const showSnippet = () => {
   const value = number.value || "4111 1111 1111 1111";
   const { valid, reason } = validateCardNumber(value);
-  const code = getCardNumberDetails(value)?.code;
-  $("snippet").textContent = `import { validateCardNumber, getCardNumberDetails } from "js-card-validation";
+  const details = getCardNumberDetails(value);
+  const output = details
+    ? `{
+//   code: "${details.code}",
+//   displayName: "${details.displayName}",
+//   lengths: [${details.lengths.join(", ")}],
+//   cvvLength: ${details.cvvLength}
+// }`
+    : "null";
+  highlight($("snippet"), `import {
+  validateCardNumber,
+  getCardNumberDetails,
+  isValidExpiry,
+  isValidCvv,
+} from "js-card-validation";
 
 validateCardNumber("${value}");
 // { valid: ${valid}, reason: ${JSON.stringify(reason)} }
 
-getCardNumberDetails("${value}")${code ? ".code" : ""};
-// ${JSON.stringify(code ?? null)}`;
+getCardNumberDetails("${value}");
+// ${output}
+
+isValidExpiry("12", "20"); // false
+isValidCvv("1234", "Amex"); // true`);
 };
 
 const update = () => {
+  $("result").textContent = "";
   const digits = digitsOf(number.value);
   const details = getCardNumberDetails(digits);
-  $("type").textContent = details?.displayName ?? "";
-  show("number-message", ...describeNumber());
-  show("expiry-message", ...describeExpiry());
-  show("cvv-message", ...describeCvv());
-  drawStrands(digits);
-  showChecksum(digits);
+  $("card-type").textContent = details?.displayName ?? "";
+  $("card-expiry").textContent = expiry.value || "MM/YY";
+  $("card-cvv").textContent = cvv.value || "•••";
+  printNumber(digits, details);
+  show("number", ...describeNumber());
+  show("expiry", ...describeExpiry());
+  show("cvv", ...describeCvv());
+  showChecksum(digits, details, describeNumber()[1]);
   showSnippet();
   for (const button of $("samples").children) {
     button.setAttribute("aria-pressed", String(samples[button.dataset.type] === digits));
@@ -158,6 +191,7 @@ const update = () => {
 };
 
 const useSample = (type) => {
+  checked.clear();
   number.value = formatCardNumberValue(samples[type]);
   expiry.value = `12/${String(new Date().getFullYear() + 3).slice(-2)}`;
   cvv.value = "1234".slice(0, getCardDetailsByType(type).cvvLength);
@@ -171,6 +205,9 @@ for (const type of Object.keys(samples)) {
   button.addEventListener("click", () => useSample(type));
   $("samples").append(button);
 }
+
+// Go back to hints while a field is being corrected. Runs before the field's own listener.
+$("form").addEventListener("input", (event) => checked.delete(event.target.id), true);
 
 number.addEventListener("input", (event) => {
   formatCardNumber(event, number.value, number.selectionStart);
@@ -190,7 +227,21 @@ cvv.addEventListener("input", () => {
   update();
 });
 
-$("form").addEventListener("submit", (event) => event.preventDefault());
+// The security code is on the back of most cards, so turn the card over.
+cvv.addEventListener("focus", () => $("card").classList.add("back-showing"));
+cvv.addEventListener("blur", () => $("card").classList.remove("back-showing"));
+
+$("form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const fields = [number, expiry, cvv];
+  for (const field of fields) checked.add(field.id);
+  update();
+
+  const firstInvalid = fields.find((field) => field.getAttribute("aria-invalid") === "true");
+  $("result").textContent = firstInvalid ? "Check the fields marked in red" : "All details are valid";
+  $("result").className = firstInvalid ? "invalid" : "valid";
+  firstInvalid?.focus();
+});
 
 $("copy").addEventListener("click", async () => {
   try {
@@ -202,5 +253,31 @@ $("copy").addEventListener("click", async () => {
   }
   setTimeout(() => { $("copy").textContent = "Copy"; }, 2000);
 });
+
+const tabs = [...document.querySelectorAll("[role=tab]")];
+const selectTab = (selected) => {
+  for (const tab of tabs) {
+    const active = tab === selected;
+    tab.setAttribute("aria-selected", String(active));
+    tab.tabIndex = active ? 0 : -1;
+    $(tab.getAttribute("aria-controls")).hidden = !active;
+  }
+};
+tabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => {
+    selectTab(tab);
+    tab.focus(); // Safari does not focus buttons on click, and the arrow keys need it.
+  });
+  tab.addEventListener("keydown", (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step) return;
+    const next = tabs.at((index + step) % tabs.length);
+    selectTab(next);
+    next.focus();
+  });
+});
+for (const code of document.querySelectorAll("#panel-react code, #panel-vue code")) {
+  highlight(code, code.textContent);
+}
 
 useSample("Visa");
