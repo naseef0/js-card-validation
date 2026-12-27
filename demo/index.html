@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JavaScript credit card validation – live demo of js-card-validation</title>
+  <meta name="description" content="Try JavaScript credit card validation live: Luhn checksum, card type detection for Visa, MasterCard, Amex, RuPay and more, CVV and expiry checks, and input formatting.">
+  <link rel="canonical" href="https://naseef0.github.io/js-card-validation/">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect y='5' width='32' height='22' rx='4' fill='%232436a6'/%3E%3Cpath d='M0 16q4-8 8 0t8 0 8 0 8 0' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="intro">
+    <h1>JavaScript credit card validation</h1>
+    <p>Type on the card to see <strong>js-card-validation</strong> format the number, recognise the card type and check every field.</p>
+    <nav aria-label="Project links">
+      <a href="https://github.com/naseef0/js-card-validation">Documentation on GitHub</a>
+      <a href="https://www.npmjs.com/package/js-card-validation">Package on npm</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="try" aria-label="Try it">
+      <div class="card-column">
+        <form class="card" id="form" autocomplete="off" novalidate>
+          <svg id="strands" viewBox="0 0 856 540" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <output id="type" class="card-type" for="number"></output>
+          <label class="field number">
+            <span>Card number</span>
+            <input id="number" type="text" inputmode="numeric" autocomplete="off" maxlength="23" spellcheck="false" aria-describedby="number-message privacy">
+          </label>
+          <label class="field expiry">
+            <span>Expires</span>
+            <input id="expiry" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="MM/YY" aria-describedby="expiry-message">
+          </label>
+          <label class="field cvv">
+            <span>CVV</span>
+            <input id="cvv" type="text" inputmode="numeric" autocomplete="off" maxlength="4" aria-describedby="cvv-message">
+          </label>
+        </form>
+        <p id="privacy" class="privacy">Use a test number, not your own card. The checks run in this page and nothing you type is sent anywhere.</p>
+      </div>
+
+      <div class="results">
+        <h2>Checks</h2>
+        <dl aria-live="polite">
+          <div><dt>Card number</dt><dd id="number-message"></dd></div>
+          <div><dt>Expiry date</dt><dd id="expiry-message"></dd></div>
+          <div><dt>CVV</dt><dd id="cvv-message"></dd></div>
+        </dl>
+        <h2 id="samples-title">Test numbers</h2>
+        <div id="samples" class="samples" role="group" aria-labelledby="samples-title"></div>
+      </div>
+    </section>
+
+    <section class="checksum" aria-labelledby="checksum-title">
+      <h2 id="checksum-title">How the checksum works</h2>
+      <p>Counting from the right, every second digit is doubled. If that gives more than 9, subtract 9. A valid number adds up to a multiple of 10.</p>
+      <ol id="digits" class="digits"></ol>
+      <p id="sum" class="sum"></p>
+    </section>
+
+    <section class="code" aria-labelledby="code-title">
+      <h2 id="code-title">Use it in your project</h2>
+      <div class="install">
+        <code id="install">npm install js-card-validation</code>
+        <button type="button" id="copy">Copy</button>
+      </div>
+      <pre tabindex="0" aria-label="Example code"><code id="snippet"></code></pre>
+      <p><a href="https://github.com/naseef0/js-card-validation#react">React</a> and <a href="https://github.com/naseef0/js-card-validation#vue">Vue</a> examples are in the documentation.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Free to use under the MIT License. A valid number is well formed, but the card may not exist or have funds.</p>
+  </footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
