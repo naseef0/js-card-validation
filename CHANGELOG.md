@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.2
+
+- Added a [live demo](https://naseef0.github.io/js-card-validation/), which is now the package homepage.
+- Added React and Vue examples to the README. No code changes.
+
 ## 2.0.1
 
 - Clearer package description, keywords and README introduction. No code changes.
